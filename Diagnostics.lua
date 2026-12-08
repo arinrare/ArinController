@@ -20,6 +20,7 @@ local GetMappedButtonArrayIndex = ns.GetMappedButtonArrayIndex
 local GetMappedState = ns.GetMappedState
 local GetPaddleRawMappingDiagnostic = ns.GetPaddleRawMappingDiagnostic
 local GetVisualPanelFromGamepadState = ns.GetVisualPanelFromGamepadState
+local IsNativeCompactLayout = ns.IsNativeCompactLayout
 local IsNativeCrossbarFocused = ns.IsNativeCrossbarFocused
 local GetSpellAlertDiagnosticLines = ns.GetSpellAlertDiagnosticLines
 
@@ -108,6 +109,7 @@ local function GetDiagnosticLines(separator)
         "Panels shown: " .. tostring(panelFrames[1] and panelFrames[1]:IsShown()) .. " (gamepad interface=" .. tostring(IsGamepadInterfaceActive()) .. ", gamepad only=" .. tostring(ArinControllerDB.gamepadOnly ~= false) .. ")",
         "Visual detection: " .. ns.visualDetectionMethod .. (ns.nativeModifierCallbackRegistered and " (+ native crossbar callback)" or ""),
         "Visual panel: " .. PANELS[visualPanelIndex].label,
+        "Compact action bar: native=" .. tostring(IsNativeCompactLayout()) .. ", effective=" .. tostring(ns.compactLayoutActive == true),
         "Native crossbar focused: " .. (IsNativeCrossbarFocused() and "yes" or "no (a menu has gamepad focus)"),
         "Visual expanded: " .. (panelFrames[visualPanelIndex] and panelFrames[visualPanelIndex].expanded and "yes" or "no"),
         "Secure panel: " .. securePanelText,

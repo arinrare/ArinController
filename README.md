@@ -33,6 +33,11 @@ Panels can be moved in WoW's normal Edit Mode, or with **Unlock panels outside
 Edit Mode** in the settings. `/arincontroller reset` puts them back into the
 crossbar.
 
+When **Use Compact Action Bar** is enabled for the Gamepad Action Bar in Edit
+Mode, ArinController follows it automatically: only the layer selected by the
+held LT / RT combination is shown, in the BASE panel's position. Edit Mode and
+Unlock still show all four panels so they can be positioned.
+
 ## Profiles
 
 Profiles are saved **per character**. Each profile stores:
@@ -206,8 +211,8 @@ character on the account.
 `/arincontroller diag` reports the addon version and client build, native
 storage status and slots, storage scope, LT / RT bindings, modifier-emulation
 CVars, LT / RT mapped button indices and values, visual detection method,
-secure panel, native style CVars, native art availability, secure panel-driver
-mode, and Edit Mode integration state. **View Diagnostics** in the Settings
+secure panel, native compact action-bar state, native style CVars, native art
+availability, secure panel-driver mode, and Edit Mode integration state. **View Diagnostics** in the Settings
 Diagnostics section (or `/arincontroller diag copy`) opens it as selectable
 plain text you can Ctrl+C into a bug report.
 

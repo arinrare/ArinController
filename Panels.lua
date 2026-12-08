@@ -10,6 +10,7 @@ local NATIVE_CVAR_SCALING = ns.NATIVE_CVAR_SCALING
 local NATIVE_CVAR_HIGHLIGHT = ns.NATIVE_CVAR_HIGHLIGHT
 local PANELS = ns.PANELS
 local addon = ns.addon
+local secureDriver = ns.secureDriver
 local panelFrames = ns.panelFrames
 local buttons = ns.buttons
 local focusRouting = ns.focusRouting
@@ -29,6 +30,14 @@ local GetVisualPanelFromGamepadState = ns.GetVisualPanelFromGamepadState
 
 local lastVisualPanel
 local lastCrossbarFocused
+local lastCompactLayout = false
+
+-- Compact mode collapses every panel into the BASE panel's spot and only shows
+-- the layer selected by the held trigger, matching Blizzard's gamepad action
+-- bar. Editing (Edit Mode or the addon's unlock) always shows all four panels.
+local function IsCompactLayout()
+    return ns.IsNativeCompactLayout and ns.IsNativeCompactLayout() == true and not IsEditable()
+end
 
 -- Mirrors GamepadMainActionBarFrameMixin:UpdateActionBarFocusedState: the
 -- native crossbar collapses every bar while a binding set other than the core
@@ -49,7 +58,13 @@ local function SetPanelPosition(panelIndex)
         return
     end
 
-    local pos = ArinControllerDB.panelPositions[panelIndex] or DefaultPanelPosition(panelIndex)
+    local pos
+    if IsCompactLayout() then
+        -- Every layer shares the unmodified (BASE) panel's saved position.
+        pos = ArinControllerDB.panelPositions[1] or DefaultPanelPosition(1)
+    else
+        pos = ArinControllerDB.panelPositions[panelIndex] or DefaultPanelPosition(panelIndex)
+    end
     panel:ClearAllPoints()
     panel:SetPoint(ResolvePanelAnchor(pos))
 end
@@ -104,12 +119,19 @@ local function UpdatePanelVisibility()
     local active = ns.GetActiveProfile and ns.GetActiveProfile()
     local paddleController = not (active and active.controllerType == "standard")
     local shown = paddleController and (ArinControllerDB.gamepadOnly == false or IsGamepadInterfaceActive() or IsEditable())
+    local compact = IsCompactLayout()
+    local activePanel = compact and GetVisualPanelFromGamepadState() or nil
     for panelIndex = 1, PANEL_COUNT do
         local panel = panelFrames[panelIndex]
         if panel then
-            panel:SetShown(shown)
+            panel:SetShown(shown and (not compact or panelIndex == activePanel))
         end
     end
+
+    -- The secure state driver repeats this in combat, when insecure show/hide
+    -- calls on the protected panels are not allowed.
+    secureDriver:SetAttribute("panelsEnabled", shown == true)
+    secureDriver:SetAttribute("compactLayout", compact == true)
 end
 
 local function UpdateEditOverlays()
@@ -226,7 +248,15 @@ local function SetPanelActiveVisual(panelIndex, isActive, crossbarFocused)
     panel.expanded = expanded
 
     local inactiveOpacity = ArinControllerDB.inactiveOpacity or 1.0
-    panel:SetAlpha(IsEditable() and 1 or (isActive and 1 or inactiveOpacity))
+    if IsEditable() then
+        panel:SetAlpha(1)
+    elseif IsCompactLayout() then
+        -- The hidden layers are also hidden securely; alpha keeps them out of
+        -- the way on clients where the secure panel driver is unavailable.
+        panel:SetAlpha(isActive and 1 or 0)
+    else
+        panel:SetAlpha(isActive and 1 or inactiveOpacity)
+    end
 
     panel.focusBackground:SetAlpha(LAYOUT.FOCUS_BACKGROUND_ALPHA * (ArinControllerDB.highlightStrength or 1.0))
     panel.focusBackground:SetShown(isFocused and highlightEnabled and panel.focusBackground.artAvailable)
@@ -282,14 +312,35 @@ end
 
 local function UpdatePanelVisualState(panelIndex, force)
     local crossbarFocused = IsNativeCrossbarFocused()
-    if not force and lastVisualPanel == panelIndex and lastCrossbarFocused == crossbarFocused then
+    local compact = IsCompactLayout()
+    local compactChanged = lastCompactLayout ~= compact
+    if not force and lastVisualPanel == panelIndex and lastCrossbarFocused == crossbarFocused and not compactChanged then
         return
     end
 
     lastVisualPanel = panelIndex
     lastCrossbarFocused = crossbarFocused
+    lastCompactLayout = compact
+    ns.compactLayoutActive = compact
+
+    if compactChanged then
+        if InCombatLockdown() then
+            ns.pendingAppearanceRefresh = true
+        else
+            for i = 1, PANEL_COUNT do
+                SetPanelPosition(i)
+            end
+        end
+    end
+
     for i = 1, PANEL_COUNT do
         SetPanelActiveVisual(i, i == panelIndex, crossbarFocused)
+    end
+
+    -- In compact mode a trigger change also moves which panel is shown, so the
+    -- show/hide state has to follow every visual-panel change.
+    if compactChanged or compact then
+        UpdatePanelVisibility()
     end
 end
 
@@ -410,6 +461,7 @@ local function ApplyAppearance()
     for panelIndex = 1, PANEL_COUNT do
         local panel = panelFrames[panelIndex]
         if panel then
+            SetPanelPosition(panelIndex)
             panel:SetScale(scale)
         end
     end

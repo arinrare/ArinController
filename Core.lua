@@ -126,6 +126,7 @@ local missingAtlases = {}
 -- sees the current value; the files alias the tables and functions above
 -- instead, because those are never replaced.
 ns.editModeActive = false
+ns.compactLayoutActive = false
 ns.pendingSecureRefresh = false
 ns.pendingAppearanceRefresh = false
 ns.nativeStorageEnabled = false

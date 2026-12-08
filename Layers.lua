@@ -6,9 +6,11 @@ local PANEL_COUNT = ns.PANEL_COUNT
 local PADDLE_COUNT = ns.PADDLE_COUNT
 local secureDriver = ns.secureDriver
 local buttons = ns.buttons
+local panelFrames = ns.panelFrames
 local focusRouting = ns.focusRouting
 local SafeCall = ns.SafeCall
 local GetPaddleKey = ns.GetPaddleKey
+local GetNativeCVarBool = ns.GetNativeCVarBool
 
 local ltModifier
 local rtModifier
@@ -86,6 +88,9 @@ local function RegisterSecureFrameRefs()
     end
 
     for panelIndex = 1, PANEL_COUNT do
+        if panelFrames[panelIndex] then
+            secureDriver:SetFrameRef("Panel" .. panelIndex, panelFrames[panelIndex])
+        end
         for paddleIndex = 1, PADDLE_COUNT do
             secureDriver:SetFrameRef(
                 string.format("P%dB%d", panelIndex, paddleIndex),
@@ -118,6 +123,23 @@ local SECURE_STATE_BINDINGS = [[
             end
         end
     end
+
+    local panelsEnabled = self:GetAttribute("panelsEnabled") ~= false
+    local compactLayout = self:GetAttribute("compactLayout") == true
+    for i = 1, 4 do
+        local panelRef = self:GetFrameRef("Panel" .. i)
+        if panelRef then
+            if panelsEnabled then
+                if compactLayout then
+                    panelRef:SetShown(i == panel)
+                else
+                    panelRef:Show()
+                end
+            else
+                panelRef:Hide()
+            end
+        end
+    end
 ]]
 
 local function GetGamepadEmulationCVar(name)
@@ -128,6 +150,24 @@ local function GetGamepadEmulationCVar(name)
         value = SafeCall(GetCVar, name)
     end
     return type(value) == "string" and value:upper() or nil
+end
+
+-- Forever stores compact mode in the Edit Mode gamepad action bar system, not
+-- in a CVar. Follow the same getter the native page unit uses; older clients
+-- keep the CVar path as a fallback.
+local function IsNativeCompactLayout()
+    local frame = _G.GamepadMainActionBarFrame
+    local pageUnit = frame and frame.PageUnit or _G.GamepadMainActionBarFramePageUnit
+    if pageUnit and type(pageUnit.ShouldUseCompactLayout) == "function" then
+        local compact = SafeCall(pageUnit.ShouldUseCompactLayout, pageUnit)
+        if compact ~= nil then
+            return compact == true
+        end
+    end
+    if frame and frame.useCompactLayout ~= nil then
+        return frame.useCompactLayout == true
+    end
+    return GetNativeCVarBool("GamepadUseCompactActionBar", false)
 end
 
 local function FindEmulatedModifier(buttonName)
@@ -318,6 +358,7 @@ end
 ns.BindPaddlesToPanel = BindPaddlesToPanel
 ns.RegisterSecureFrameRefs = RegisterSecureFrameRefs
 ns.GetGamepadEmulationCVar = GetGamepadEmulationCVar
+ns.IsNativeCompactLayout = IsNativeCompactLayout
 ns.SetupSecurePanelDriver = SetupSecurePanelDriver
 ns.TryHookNativeTriggerDriver = TryHookNativeTriggerDriver
 ns.CacheGamepadButtonIndices = CacheGamepadButtonIndices
