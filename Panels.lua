@@ -106,11 +106,23 @@ local function IsGamepadInterfaceActive()
     return true
 end
 
+-- The Settings window uses the same gamepad/SmartNavigation state as the
+-- panels. Touching the protected panels while it is open taints Forever's
+-- Options search, so all panel work is queued until Settings closes.
+local function SettingsWindowOpen()
+    return ns.IsSettingsWindowShown and ns.IsSettingsWindowShown()
+end
+
 -- Hides the panels outside gamepad mode unless they are being positioned.
 -- The panels parent secure action buttons, so showing or hiding them is a
 -- protected action; in combat it waits for PLAYER_REGEN_ENABLED. A Standard
 -- controller profile has no back paddles, so its panels stay hidden entirely.
 local function UpdatePanelVisibility()
+    if SettingsWindowOpen() then
+        ns.pendingAppearanceRefresh = true
+        return
+    end
+
     if InCombatLockdown() then
         ns.pendingAppearanceRefresh = true
         return
@@ -311,6 +323,11 @@ local function UpdateFocusFades()
 end
 
 local function UpdatePanelVisualState(panelIndex, force)
+    if SettingsWindowOpen() then
+        ns.pendingAppearanceRefresh = true
+        return
+    end
+
     local crossbarFocused = IsNativeCrossbarFocused()
     local compact = IsCompactLayout()
     local compactChanged = lastCompactLayout ~= compact
@@ -452,6 +469,11 @@ local function ApplyAppearance()
         return
     end
 
+    if SettingsWindowOpen() then
+        ns.pendingAppearanceRefresh = true
+        return
+    end
+
     if InCombatLockdown() then
         ns.pendingAppearanceRefresh = true
         return
@@ -473,6 +495,10 @@ end
 
 local function SetUnlocked(unlocked)
     ArinControllerDB.unlocked = unlocked and true or false
+    if SettingsWindowOpen() then
+        ns.pendingUnlockValue = ArinControllerDB.unlocked
+        return
+    end
     if InCombatLockdown() then
         ns.pendingAppearanceRefresh = true
         Print("Layout lock changes will apply after combat.")
@@ -484,6 +510,10 @@ local function SetUnlocked(unlocked)
 end
 
 local function ResetPosition(panelIndex)
+    if SettingsWindowOpen() then
+        ns.pendingPositionReset = true
+        return
+    end
     if InCombatLockdown() then
         Print("Paddle panels cannot be moved during combat.")
         return

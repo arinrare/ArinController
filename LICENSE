@@ -1,7 +1,6 @@
 MIT License
 
 Copyright (c) 2026 SillyNameRandomNumber
-Copyright (c) 2026 codingdoctorbot
 Modifications Copyright (c) 2026 Arinrare
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -31,9 +30,8 @@ ATTRIBUTIONS & ACKNOWLEDGEMENTS
    Copyright (c) 2026 SillyNameRandomNumber, released under the MIT License
    shown above.
 
-2. The taint-free dropdown / popup approach in Settings.lua ("use Blizzard's
-   dropdown artwork but never wire its menu; build the list yourself") is
-   adapted from PulseHaptics, Copyright (c) 2026 codingdoctorbot, also MIT.
+2. The settings page is built on the bundled InterfacePanelLib-1.0 library,
+   the shared Settings-API wrapper also embedded by ArinBurnInPrevention!.
 
 ================================================================================
 TRADEMARK & FAN CONTENT DISCLAIMER

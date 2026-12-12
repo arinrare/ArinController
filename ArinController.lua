@@ -104,6 +104,24 @@ end
 
 local function StartStatePoller()
     addon:SetScript("OnUpdate", function(_, elapsed)
+        -- No panel/secure work while the Settings window is open; it shares
+        -- SmartNavigation state with the protected panels and taints the
+        -- Options search otherwise.
+        if ns.IsSettingsWindowShown and ns.IsSettingsWindowShown() then
+            return
+        end
+
+        -- Fallback for the close flush if the Settings panel's OnHide hook was
+        -- not installed yet (Blizzard's Settings addon can load late).
+        if not InCombatLockdown() and ns.FlushPendingSettingsWork
+            and (ns.pendingAppearanceRefresh
+                or ns.pendingPaddleKeyApply
+                or ns.pendingUnlockValue ~= nil
+                or ns.pendingPositionReset
+                or ns.pendingProfileSwitch) then
+            ns.FlushPendingSettingsWork()
+        end
+
         UpdateFocusFades()
 
         rangePollElapsed = rangePollElapsed + elapsed
@@ -169,6 +187,9 @@ local function PrintHelp()
     Print("/arincontroller or /arincontroller options - open native settings")
     Print("/arincontroller diag - show native gamepad integration diagnostics")
     Print("/arincontroller diag copy - open the diagnostics as copyable text")
+    Print("/arincontroller diag taint - diag copy, plus the settings-page taint report (open that page first)")
+    Print("/arincontroller diag taintsnap - capture a taint baseline (open Options first, before the ArinController page)")
+    Print("/arincontroller diag taintdiff - print Settings objects that became tainted since the baseline")
     Print("/arincontroller guide - open the setup guide (Xbox Accessories / Steam Input steps, live input readout)")
     Print("/arincontroller assign [1-4] - assign one paddle, or all four in order, by pressing it")
     Print("/arincontroller keys [P1 P2 P3 P4 | reset] - show or set the inputs, e.g. /arincontroller keys F13 F14 F15 F16")
@@ -187,18 +208,27 @@ SlashCmdList.ARINCONTROLLER = function(message)
         args[#args + 1] = token
     end
 
+    -- Profile names contain spaces ("Xbox Standard 1"), so the remaining
+    -- tokens are joined for commands that take a name.
+    local function JoinArgs(startIndex)
+        if startIndex > #args then
+            return nil
+        end
+        return table.concat(args, " ", startIndex)
+    end
+
     local command = (args[1] or ""):lower()
     if command == "" or command == "options" or command == "settings" then
         OpenSettings()
     elseif command == "unlock" then
         SetUnlocked(true)
-        if Settings and type(Settings.SetValue) == "function" then
-            pcall(Settings.SetValue, "ARINCONTROLLER_UNLOCKED", true)
+        if ns.RefreshSettingsKeyRows then
+            ns.RefreshSettingsKeyRows()
         end
     elseif command == "lock" then
         SetUnlocked(false)
-        if Settings and type(Settings.SetValue) == "function" then
-            pcall(Settings.SetValue, "ARINCONTROLLER_UNLOCKED", false)
+        if ns.RefreshSettingsKeyRows then
+            ns.RefreshSettingsKeyRows()
         end
     elseif command == "reset" then
         local panelIndex = args[2] and ParsePanelArgument(args[2]) or nil
@@ -211,7 +241,15 @@ SlashCmdList.ARINCONTROLLER = function(message)
         ClearSlot(args[2], args[3])
     elseif command == "diag" or command == "diagnostics" then
         local option = (args[2] or ""):lower()
-        if option == "copy" or option == "window" then
+        if option == "taintsnap" then
+            if ns.CaptureTaintBaseline then
+                ns.CaptureTaintBaseline()
+            end
+        elseif option == "taintdiff" then
+            if ns.PrintTaintDiff then
+                ns.PrintTaintDiff()
+            end
+        elseif option == "copy" or option == "window" or option == "taint" then
             ShowDiagnosticsFrame()
         else
             PrintDiagnostics()
@@ -286,7 +324,7 @@ SlashCmdList.ARINCONTROLLER = function(message)
             local profile = CreateProfile(ctrlType)
             Print("Created profile: " .. profile.name)
         elseif subCmd == "switch" or subCmd == "use" then
-            local profileIdOrName = args[3]
+            local profileIdOrName = JoinArgs(3)
             if not profileIdOrName then
                 Print("Usage: /arincontroller profile switch <id or name>")
                 return
@@ -308,7 +346,7 @@ SlashCmdList.ARINCONTROLLER = function(message)
                 Print("Failed to switch profile.")
             end
         elseif subCmd == "delete" then
-            local profileIdOrName = args[3]
+            local profileIdOrName = JoinArgs(3)
             if not profileIdOrName then
                 Print("Usage: /arincontroller profile delete <id or name>")
                 return
@@ -330,7 +368,7 @@ SlashCmdList.ARINCONTROLLER = function(message)
                 Print("Cannot delete the active profile or the last profile.")
             end
         elseif subCmd == "copy" then
-            local profileIdOrName = args[3]
+            local profileIdOrName = JoinArgs(3)
             if not profileIdOrName then
                 Print("Usage: /arincontroller profile copy <id or name>")
                 return
@@ -475,12 +513,20 @@ addon:RegisterEvent("GAMEPAD_POSSESS_BAR_OVERRIDE_CHANGED")
 addon:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     if event == "ADDON_LOADED" then
         if arg1 ~= ADDON_NAME then
+            if ns.InstallSettingsHideHook then
+                ns.InstallSettingsHideHook()
+            end
             return
         end
 
         EnsureDatabase()
         EnsureCharacterDatabase()
         EnsureProfiles()
+        -- Register the Settings page before any UI/secure panel work. ABIP
+        -- registers its page in a clean callback; creating the category in the
+        -- same execution as protected action-bar setup can carry taint into the
+        -- Options search.
+        RegisterSettings()
         InitializeNativeStorage()
         CreateUI()
         RegisterSecureFrameRefs()
@@ -491,7 +537,6 @@ addon:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         RegisterNativeModifierCallback()
         UpdateEditOverlays()
         ApplyAppearance()
-        RegisterSettings()
         StartStatePoller()
         return
     end
@@ -499,6 +544,9 @@ addon:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
         if not ns.settingsRegistered then
             RegisterSettings()
+        end
+        if ns.InstallSettingsHideHook then
+            ns.InstallSettingsHideHook()
         end
         -- Re-anchor to the native crossbar in case it did not exist yet when
         -- the panels were created and they fell back to screen coordinates.

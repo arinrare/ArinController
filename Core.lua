@@ -271,6 +271,15 @@ local function IsEditable()
     return (ArinControllerDB and ArinControllerDB.unlocked == true) or ns.editModeActive
 end
 
+-- The Settings window shares the gamepad/SmartNavigation state with the
+-- protected panels. Secure panel work while it is open taints Forever's Options
+-- search, so callers queue their work until it closes.
+local function IsSettingsWindowShown()
+    return type(SettingsPanel) == "table"
+        and type(SettingsPanel.IsShown) == "function"
+        and SettingsPanel:IsShown() == true
+end
+
 -- Returns the binding key a paddle listens for, or nil when unassigned.
 local function GetPaddleKey(paddleIndex)
     local key = ArinControllerDB and ArinControllerDB.paddleKeys and ArinControllerDB.paddleKeys["P" .. paddleIndex]
@@ -380,7 +389,9 @@ ns.AtlasExists = AtlasExists
 ns.ApplyArt = ApplyArt
 ns.GetNativeCVarBool = GetNativeCVarBool
 ns.IsEditable = IsEditable
+ns.IsSettingsWindowShown = IsSettingsWindowShown
 ns.GetPaddleKey = GetPaddleKey
 ns.GetKeyDisplayName = GetKeyDisplayName
 ns.GetKeyNote = GetKeyNote
 ns.IsPaddleKeyAllowed = IsPaddleKeyAllowed
+ns.PADDLE_KEY_OPTIONS = PADDLE_KEY_OPTIONS

@@ -65,6 +65,11 @@ local function BindPaddlesToPanel(panelIndex)
         panelIndex = 1
     end
 
+    if ns.IsSettingsWindowShown and ns.IsSettingsWindowShown() then
+        ns.pendingPaddleKeyApply = true
+        return
+    end
+
     if InCombatLockdown() then
         ns.pendingSecureRefresh = true
         return

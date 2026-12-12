@@ -445,7 +445,15 @@ local function SaveLiveIntoProfile(profile)
 end
 
 local function ApplyProfile(profile)
-    ArinControllerDB.paddleKeys = CopyTable(profile.paddleKeys or {})
+    -- Keep the table identity: the Settings dropdowns are registered against
+    -- this table and must keep reading the live keys after a profile switch.
+    ArinControllerDB.paddleKeys = ArinControllerDB.paddleKeys or {}
+    for key in pairs(ArinControllerDB.paddleKeys) do
+        ArinControllerDB.paddleKeys[key] = nil
+    end
+    for key, value in pairs(profile.paddleKeys or {}) do
+        ArinControllerDB.paddleKeys[key] = value
+    end
 
     if profile.native ~= nil then
         RestoreNativeState(profile.native)
@@ -600,6 +608,11 @@ local function SwitchProfile(profileId)
         return false
     end
 
+    if ns.IsSettingsWindowShown and ns.IsSettingsWindowShown() then
+        ns.pendingProfileSwitch = profileId
+        return true
+    end
+
     local active = GetActiveProfile()
     if active and active.id ~= profileId then
         SaveLiveIntoProfile(active)
@@ -607,6 +620,9 @@ local function SwitchProfile(profileId)
 
     profiles.activeProfileId = profileId
     ApplyProfile(profiles.items[profileId])
+    if ns.OnProfileSwitched then
+        ns.OnProfileSwitched(profileId)
+    end
     return true
 end
 

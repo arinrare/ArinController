@@ -25,7 +25,10 @@ Forever's native crossbar and gamepad API and does nothing on other clients.
    Accessories app: paddle to F9, F10, F11, F12. Steam Input or reWASD (Xbox
    Elite, DualSense Edge, others): paddle to F13, F14, F15, F16.
 2. In game open **Settings > AddOns > ArinController** (or type `/arincontroller`),
-   click **Assign P1-P4** and press each paddle in turn.
+   choose **Assign P1-P4** (mouse click or controller A) and press each paddle in
+   turn. **ArinController Profiles & Paddles** (a separate entry in the settings
+   list, or the **Open Profiles & Paddles...** button) opens the page for
+   switching profiles and assigning paddle keys one at a time.
 3. Drag spells, items or macros onto the paddle slots. Hold LT, RT or both to
    fill the other layers.
 
@@ -70,23 +73,24 @@ until you assign it. Pick the controller type first:
 
 - **Xbox Elite** — four back paddles.
 - **Xbox Standard** — no back paddles. A Standard profile drops all paddle
-  bindings and **hides the on-screen panels and the Settings paddle rows**
-  while it is active, because the controller has nothing to assign them to.
+  bindings and **hides the on-screen panels** while it is active, because the
+  controller has nothing to assign them to. The paddle rows on the
+  **ArinController Profiles & Paddles** page stay visible.
 
 New profiles are named `Xbox Elite N` / `Xbox Standard N`, reusing the lowest
 free number (deleting `Xbox Elite 2` lets the next create become `Xbox Elite 2`
 again).
 
 ### Copy
-**Copy current profile into target** overwrites the chosen existing profile's
-data with the active profile's, without changing its **name** or its
-controller type. Copying into a Standard target keeps the paddles dropped; a
-Standard target simply has no paddles to keep. The base X/Y/A/B buttons are
-never copied.
+On **ArinController Profiles & Paddles**, select a profile with **Target**, then use
+**Copy active into target**. It overwrites the target's data with the active
+profile's, without changing its **name** or its controller type. Copying into a
+Standard target keeps the paddles dropped; a Standard target simply has no
+paddles to keep. The base X/Y/A/B buttons are never copied.
 
 ### Delete
-**Delete target profile** removes the chosen other profile. The active profile
-and the last remaining profile cannot be deleted.
+**Delete** next to a profile removes it. The active profile and the last
+remaining profile cannot be deleted.
 
 Slash equivalents: `/arincontroller profile list|new <elite|standard>|switch
 <id or name>|delete <id or name>|copy <id or name>|slots|actioninfo [n]`.
@@ -94,14 +98,23 @@ Slash equivalents: `/arincontroller profile list|new <elite|standard>|switch
 ## Settings
 
 Open with **Settings -> AddOns -> ArinController**, or type `/arincontroller`.
-Options include:
+The page uses Forever's native vertical Settings layout, so it is fully
+navigable with a controller: adjust sliders, checkboxes, dropdowns and buttons
+without the mouse, and close with B.
 
-- **Profiles** — controller type, create/copy/delete, active profile.
+Panel, profile and paddle-input changes are applied when you close Settings.
+The page deliberately does not touch the protected action bars while it is
+open (see **Known client issue**), so the panels update on close.
+
+The main page has static rows:
+
+- **Open Profiles & Paddles...** — opens the separate top-level Profiles &
+  Paddles page.
+- Controller type (for new profiles) and **Create**.
 - Unlock panels outside Edit Mode.
 - Only show in gamepad mode (panels hide in mouse-and-keyboard mode, stay
   visible while unlocked or in Edit Mode).
-- Paddle inputs (one row per paddle, click to assign by pressing), Assign
-  P1-P4, Setup guide.
+- Assign P1-P4 and Setup guide (both assign by pressing).
 - HUD scale.
 - Inactive panel opacity (1.00 = native, no fading).
 - Focus highlight and strength.
@@ -109,6 +122,33 @@ Options include:
   prompts).
 - Paddle prompts on the focused panel.
 - Diagnostics.
+
+**ArinController Profiles & Paddles** is a separate top-level canvas page with:
+
+- the profile list — click a name to switch, click **Target** to choose the
+  copy target, click **Delete** to remove that profile;
+- **Copy active into target**;
+- four paddle rows showing the current input, each with **Assign** (press the
+  paddle) and **Clear**.
+
+### Known client issue
+
+Searching the game's Options window can show an `AddOn ... has been blocked
+from an action only available to the Blizzard UI` popup for
+`C_Discord.IsUserOAuthed()`. This is a WoW: Forever client bug (the Options
+search reads addon-written settings fields and then runs the Social panel's
+protected Discord call), not an ArinController error, and it is not a crash.
+ArinController avoids the patterns that trigger it:
+
+- profile names and paddle key labels — the only runtime addon text — live on
+  a separate **canvas category**, which the Options search skips entirely; the
+  vertical Settings page contains only static labels;
+- no dynamic-text dropdown rows in the vertical Settings list;
+- no proxy settings, custom initializers, function tooltips, addon search tags,
+  shown predicates, or `SetParentInitializer` rows;
+- no addon-triggered `RepairDisplay` or post-registration row/button writes;
+- no protected-panel, action-bar or secure-driver work while the Settings
+  window is open; that work is queued and flushed when Settings closes.
 
 ## Paddle inputs
 
@@ -220,8 +260,9 @@ plain text you can Ctrl+C into a bug report.
 
 - **Backhand** — the addon ArinController is forked and renamed from, by
   SillyNameRandomNumber (`https://github.com/snrn-Pontus/Backhand`). MIT.
-- **PulseHaptics** — the taint-free dropdown/popup approach in Settings.lua is
-  adapted from it, by codingdoctorbot. MIT.
+- **InterfacePanelLib-1.0** — the shared Settings-API wrapper bundled in
+  `Libs/` that builds the native settings page. The same library is embedded
+  by ArinBurnInPrevention!.
 - ArinController modifications copyright (c) 2026 Arinrare, also MIT.
 
 See `LICENSE` for the full license and attribution text. ArinController is an

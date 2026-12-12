@@ -33,6 +33,11 @@ local function ApplyPaddleKeys(announce)
         return
     end
 
+    if ns.IsSettingsWindowShown and ns.IsSettingsWindowShown() then
+        ns.pendingPaddleKeyApply = true
+        return
+    end
+
     if InCombatLockdown() then
         ns.pendingSecureRefresh = true
         if announce then
@@ -81,6 +86,9 @@ local function SetPaddleKey(paddleIndex, key, deferApply)
     ArinControllerDB.paddleKeys["P" .. paddleIndex] = key
     if ns.OnLivePaddleKeyChanged then
         ns.OnLivePaddleKeyChanged(paddleIndex)
+    end
+    if ns.RefreshSettingsKeyRows then
+        ns.RefreshSettingsKeyRows()
     end
     if not deferApply then
         ApplyPaddleKeys(true)

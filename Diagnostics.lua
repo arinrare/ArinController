@@ -172,6 +172,15 @@ local function GetDiagnosticLines(separator)
         lines[#lines + 1] = line
     end
 
+    if ns.GetSettingsTaintLines then
+        local ok, taintLines = pcall(ns.GetSettingsTaintLines)
+        if ok and type(taintLines) == "table" then
+            for _, line in ipairs(taintLines) do
+                lines[#lines + 1] = line
+            end
+        end
+    end
+
     return lines
 end
 
