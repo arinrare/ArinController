@@ -52,7 +52,6 @@ local ApplyAppearance = ns.ApplyAppearance
 local SetUnlocked = ns.SetUnlocked
 local ResetPosition = ns.ResetPosition
 local RegisterEditModeIntegration = ns.RegisterEditModeIntegration
-local PrintDiagnostics = ns.PrintDiagnostics
 local ShowDiagnosticsFrame = ns.ShowDiagnosticsFrame
 local RegisterSettings = ns.RegisterSettings
 local OpenSettings = ns.OpenSettings
@@ -185,9 +184,8 @@ local function PrintHelp()
     Print("/arincontroller reset [base|lt|rt|both] - reset all or one panel position")
     Print("/arincontroller clear <base|lt|rt|both> <1-4> - clear one paddle action")
     Print("/arincontroller or /arincontroller options - open native settings")
-    Print("/arincontroller diag - show native gamepad integration diagnostics")
-    Print("/arincontroller diag copy - open the diagnostics as copyable text")
-    Print("/arincontroller diag taint - diag copy, plus the settings-page taint report (open that page first)")
+    Print("/arincontroller diag - open native gamepad diagnostics in a copy/paste window")
+    Print("/arincontroller diag taint - diagnostics plus the settings-page taint report (open that page first)")
     Print("/arincontroller diag taintsnap - capture a taint baseline (open Options first, before the ArinController page)")
     Print("/arincontroller diag taintdiff - print Settings objects that became tainted since the baseline")
     Print("/arincontroller guide - open the setup guide (Xbox Accessories / Steam Input steps, live input readout)")
@@ -249,10 +247,8 @@ SlashCmdList.ARINCONTROLLER = function(message)
             if ns.PrintTaintDiff then
                 ns.PrintTaintDiff()
             end
-        elseif option == "copy" or option == "window" or option == "taint" then
-            ShowDiagnosticsFrame()
         else
-            PrintDiagnostics()
+            ShowDiagnosticsFrame()
         end
     elseif command == "guide" or command == "setup" then
         ToggleGuideFrame()
@@ -489,6 +485,7 @@ end
 addon:RegisterEvent("ADDON_LOADED")
 addon:RegisterEvent("PLAYER_LOGIN")
 addon:RegisterEvent("PLAYER_ENTERING_WORLD")
+addon:RegisterEvent("PLAYER_REGEN_DISABLED")
 addon:RegisterEvent("PLAYER_REGEN_ENABLED")
 addon:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 addon:RegisterEvent("ACTIONBAR_UPDATE_COOLDOWN")
@@ -569,7 +566,17 @@ addon:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         return
     end
 
+    if event == "PLAYER_REGEN_DISABLED" then
+        if ns.PrepareCompactPanelsForCombat then
+            ns.PrepareCompactPanelsForCombat()
+        end
+        return
+    end
+
     if event == "PLAYER_REGEN_ENABLED" then
+        if ns.RestoreCompactPanelsAfterCombat then
+            ns.RestoreCompactPanelsAfterCombat()
+        end
         if ns.pendingSecureRefresh then
             ns.pendingSecureRefresh = false
             RefreshButtons()

@@ -236,9 +236,8 @@ character on the account.
 - `/arincontroller profile actioninfo [n]` — print the raw GetActionInfo (type /
   id / subType) of the tracked slots; useful for reporting bindings that are
   unusual or not copying.
-- `/arincontroller diag` — print gamepad integration diagnostics.
-- `/arincontroller diag copy` — open the same diagnostics as plain text you can
-  select and copy.
+- `/arincontroller diag` — open gamepad integration diagnostics in a selectable
+  copy/paste window.
 - `/arincontroller test` — for 30 seconds, print the raw controller button
   index of anything you press and what the client maps it to.
 - `/arincontroller learn [force|cancel|clear]` — press P1-P4 in order to map
@@ -252,9 +251,9 @@ character on the account.
 storage status and slots, storage scope, LT / RT bindings, modifier-emulation
 CVars, LT / RT mapped button indices and values, visual detection method,
 secure panel, native compact action-bar state, native style CVars, native art
-availability, secure panel-driver mode, and Edit Mode integration state. **View Diagnostics** in the Settings
-Diagnostics section (or `/arincontroller diag copy`) opens it as selectable
-plain text you can Ctrl+C into a bug report.
+availability, secure panel-driver mode, and Edit Mode integration state. **View
+Diagnostics** in the Settings Diagnostics section (or `/arincontroller diag`)
+opens it as selectable plain text you can Ctrl+C into a bug report.
 
 ## Credits & License
 

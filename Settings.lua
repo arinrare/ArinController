@@ -285,7 +285,7 @@ local function RegisterSettings()
         OnClick = function()
             ShowDiagnosticsFrame()
         end,
-        Tooltip = "Shows native storage, LT/RT detection, and native art status as plain text you can select and copy (Ctrl+C) into a bug report. Same as /arincontroller diag copy; /arincontroller diag prints it to chat.",
+        Tooltip = "Shows native storage, LT/RT detection, and native art status as plain text you can select and copy (Ctrl+C) into a bug report. Same as /arincontroller diag.",
     })
 
     -- ------------------------------------------------------------------
@@ -533,7 +533,7 @@ local function RegisterSettings()
     end
 
     -- Taint diagnostic for Forever's Options-search bug. Open the ArinController
-    -- Settings page first, then run /arincontroller diag taint (or diag copy).
+    -- Settings page first, then run /arincontroller diag taint.
     -- The search reads shownPredicates, searchTags, searchIgnoredLayouts and
     -- parentInitializer; those four should read "secure" below. The other
     -- fields are reported because they reveal which addon init code ran while

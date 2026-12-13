@@ -6,7 +6,6 @@ local PANEL_COUNT = ns.PANEL_COUNT
 local PADDLE_COUNT = ns.PADDLE_COUNT
 local secureDriver = ns.secureDriver
 local buttons = ns.buttons
-local panelFrames = ns.panelFrames
 local focusRouting = ns.focusRouting
 local SafeCall = ns.SafeCall
 local GetPaddleKey = ns.GetPaddleKey
@@ -93,9 +92,6 @@ local function RegisterSecureFrameRefs()
     end
 
     for panelIndex = 1, PANEL_COUNT do
-        if panelFrames[panelIndex] then
-            secureDriver:SetFrameRef("Panel" .. panelIndex, panelFrames[panelIndex])
-        end
         for paddleIndex = 1, PADDLE_COUNT do
             secureDriver:SetFrameRef(
                 string.format("P%dB%d", panelIndex, paddleIndex),
@@ -125,23 +121,6 @@ local SECURE_STATE_BINDINGS = [[
                 if key and key ~= "" then
                     self:SetBindingClick(true, key, ref, "LeftButton")
                 end
-            end
-        end
-    end
-
-    local panelsEnabled = self:GetAttribute("panelsEnabled") ~= false
-    local compactLayout = self:GetAttribute("compactLayout") == true
-    for i = 1, 4 do
-        local panelRef = self:GetFrameRef("Panel" .. i)
-        if panelRef then
-            if panelsEnabled then
-                if compactLayout then
-                    panelRef:SetShown(i == panel)
-                else
-                    panelRef:Show()
-                end
-            else
-                panelRef:Hide()
             end
         end
     end

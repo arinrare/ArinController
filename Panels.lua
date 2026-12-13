@@ -10,7 +10,6 @@ local NATIVE_CVAR_SCALING = ns.NATIVE_CVAR_SCALING
 local NATIVE_CVAR_HIGHLIGHT = ns.NATIVE_CVAR_HIGHLIGHT
 local PANELS = ns.PANELS
 local addon = ns.addon
-local secureDriver = ns.secureDriver
 local panelFrames = ns.panelFrames
 local buttons = ns.buttons
 local focusRouting = ns.focusRouting
@@ -115,9 +114,11 @@ end
 
 -- Hides the panels outside gamepad mode unless they are being positioned.
 -- The panels parent secure action buttons, so showing or hiding them is a
--- protected action; in combat it waits for PLAYER_REGEN_ENABLED. A Standard
--- controller profile has no back paddles, so its panels stay hidden entirely.
-local function UpdatePanelVisibility()
+-- protected action. Compact mode shows every layer just before combat lockdown
+-- so the alpha pass can switch them; out of combat only the active layer is
+-- shown. A Standard controller profile has no back paddles, so its panels stay
+-- hidden entirely.
+local function UpdatePanelVisibility(allForCombat)
     if SettingsWindowOpen() then
         ns.pendingAppearanceRefresh = true
         return
@@ -132,18 +133,52 @@ local function UpdatePanelVisibility()
     local paddleController = not (active and active.controllerType == "standard")
     local shown = paddleController and (ArinControllerDB.gamepadOnly == false or IsGamepadInterfaceActive() or IsEditable())
     local compact = IsCompactLayout()
-    local activePanel = compact and GetVisualPanelFromGamepadState() or nil
+    local activePanel
+    if compact and not allForCombat then
+        activePanel = GetVisualPanelFromGamepadState()
+    end
     for panelIndex = 1, PANEL_COUNT do
         local panel = panelFrames[panelIndex]
         if panel then
-            panel:SetShown(shown and (not compact or panelIndex == activePanel))
+            -- In combat every compact layer must already be shown, because the
+            -- protected panels cannot be shown again while locked down. The
+            -- inactive layers are hidden with alpha instead.
+            panel:SetShown(shown and (not compact or allForCombat or panelIndex == activePanel))
         end
     end
+end
 
-    -- The secure state driver repeats this in combat, when insecure show/hide
-    -- calls on the protected panels are not allowed.
-    secureDriver:SetAttribute("panelsEnabled", shown == true)
-    secureDriver:SetAttribute("compactLayout", compact == true)
+-- Fired from PLAYER_REGEN_DISABLED, before combat lockdown: compact mode shows
+-- all four layers so the alpha pass can switch them while protected show/hide
+-- is unavailable. Out of combat only the active layer is shown, so invisible
+-- layers never intercept mouse clicks. During combat the paddle buttons are
+-- mouse-disabled too, so an invisible layer cannot catch a stray click; the
+-- controller's secure binding clicks still work.
+local function SetPanelButtonsMouseEnabled(enabled)
+    for panelIndex = 1, PANEL_COUNT do
+        for paddleIndex = 1, PADDLE_COUNT do
+            local button = buttons[panelIndex] and buttons[panelIndex][paddleIndex]
+            if button then
+                button:EnableMouse(enabled)
+            end
+        end
+    end
+end
+
+local function PrepareCompactPanelsForCombat()
+    if InCombatLockdown() or not IsCompactLayout() then
+        return
+    end
+    UpdatePanelVisibility(true)
+    SetPanelButtonsMouseEnabled(false)
+    -- Restore true per-layer hiding and mouse input when combat ends.
+    ns.pendingAppearanceRefresh = true
+end
+
+local function RestoreCompactPanelsAfterCombat()
+    if not InCombatLockdown() then
+        SetPanelButtonsMouseEnabled(true)
+    end
 end
 
 local function UpdateEditOverlays()
@@ -263,8 +298,8 @@ local function SetPanelActiveVisual(panelIndex, isActive, crossbarFocused)
     if IsEditable() then
         panel:SetAlpha(1)
     elseif IsCompactLayout() then
-        -- The hidden layers are also hidden securely; alpha keeps them out of
-        -- the way on clients where the secure panel driver is unavailable.
+        -- Only the active layer is visible; alpha is allowed in combat while
+        -- protected show/hide is not.
         panel:SetAlpha(isActive and 1 or 0)
     else
         panel:SetAlpha(isActive and 1 or inactiveOpacity)
@@ -568,6 +603,8 @@ end
 ns.SetPanelPosition = SetPanelPosition
 ns.IsGamepadInterfaceActive = IsGamepadInterfaceActive
 ns.UpdatePanelVisibility = UpdatePanelVisibility
+ns.PrepareCompactPanelsForCombat = PrepareCompactPanelsForCombat
+ns.RestoreCompactPanelsAfterCombat = RestoreCompactPanelsAfterCombat
 ns.UpdateEditOverlays = UpdateEditOverlays
 ns.UpdateFocusFades = UpdateFocusFades
 ns.UpdatePanelVisualState = UpdatePanelVisualState

@@ -5,11 +5,11 @@ local NATIVE_CVAR_SCALING = ns.NATIVE_CVAR_SCALING
 local NATIVE_CVAR_HIGHLIGHT = ns.NATIVE_CVAR_HIGHLIGHT
 local NATIVE_CVAR_PROMPTS = ns.NATIVE_CVAR_PROMPTS
 local PANELS = ns.PANELS
+local PANEL_COUNT = ns.PANEL_COUNT
 local secureDriver = ns.secureDriver
 local panelFrames = ns.panelFrames
 local focusRouting = ns.focusRouting
 local missingAtlases = ns.missingAtlases
-local Print = ns.Print
 local SafeCall = ns.SafeCall
 local GetNativeCVarBool = ns.GetNativeCVarBool
 local GetPaddleKey = ns.GetPaddleKey
@@ -78,6 +78,22 @@ local function GetNativeStyleDiagnostic()
     )
 end
 
+local function GetPanelStateDiagnostic(separator)
+    local states = {}
+    for panelIndex = 1, PANEL_COUNT do
+        local panel = panelFrames[panelIndex]
+        if panel then
+            states[#states + 1] = string.format(
+                "P%d shown=%s alpha=%.2f",
+                panelIndex,
+                tostring(panel:IsShown()),
+                panel:GetAlpha()
+            )
+        end
+    end
+    return table.concat(states, separator)
+end
+
 local function GetDiagnosticLines(separator)
     local firstStorage = SafeCall(C_GamepadUI and C_GamepadUI.GetFirstGamepadActionStorageSlotIndex)
     local stanceStorage = SafeCall(C_GamepadUI and C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance)
@@ -110,6 +126,7 @@ local function GetDiagnosticLines(separator)
         "Visual detection: " .. ns.visualDetectionMethod .. (ns.nativeModifierCallbackRegistered and " (+ native crossbar callback)" or ""),
         "Visual panel: " .. PANELS[visualPanelIndex].label,
         "Compact action bar: native=" .. tostring(IsNativeCompactLayout()) .. ", effective=" .. tostring(ns.compactLayoutActive == true),
+        "Panel states: " .. GetPanelStateDiagnostic(separator),
         "Native crossbar focused: " .. (IsNativeCrossbarFocused() and "yes" or "no (a menu has gamepad focus)"),
         "Visual expanded: " .. (panelFrames[visualPanelIndex] and panelFrames[visualPanelIndex].expanded and "yes" or "no"),
         "Secure panel: " .. securePanelText,
@@ -220,12 +237,6 @@ end
 
 local function BuildDiagnostics()
     return table.concat(BuildDiagnosticLines(), "\n")
-end
-
-local function PrintDiagnostics()
-    for _, line in ipairs(BuildDiagnosticLines()) do
-        Print(line)
-    end
 end
 
 local diagnosticsFrame
@@ -350,5 +361,4 @@ local function ShowDiagnosticsFrame()
     frame:Refresh()
 end
 
-ns.PrintDiagnostics = PrintDiagnostics
 ns.ShowDiagnosticsFrame = ShowDiagnosticsFrame
