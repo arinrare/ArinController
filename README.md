@@ -211,6 +211,46 @@ Drag a spell, item, macro, or supported action-bar action onto any paddle slot.
 Press P1-P4 to activate the corresponding action in the currently active
 controller layer.
 
+### Binding with the native bind flow
+
+The paddle slots are valid bind targets in Forever's own bind mode: open the
+spellbook or bags, highlight the spell or item, press **X** to bind, then press
+a paddle (hold LT, RT, or both first to choose the layer). Native bind mode is
+detected through Forever's `GamepadActionBarEditFramePageUnit` overlay; the
+focused spell/item is cached from SmartNavigation before bind mode starts.
+Anything that leaves an action on the cursor (drag and drop from the spellbook,
+action bars or bags, or another addon using pickup) also binds into the active
+layer's paddle slot when you press a paddle. While a bind is pending, the four
+slots of the active layer are highlighted, the panels are raised and moved
+above the expanded native crossbar and its page navigation, and paddles do not
+cast; leaving bind mode restores the saved panel positions and normal
+activation. This works in both native gamepad storage and SavedVariables
+fallback storage.
+
+Addons with their own bind overlay can call the shared API when they enter bind
+mode:
+
+```lua
+ArinControllerAPI.SetPendingBindAction(getPickup, onPlaced)
+ArinControllerAPI.ClearPendingBindAction()
+```
+
+`getPickup()` returns the pickup function and an argument table (for example
+`PickupBagItem` plus `bag, slot`); `onPlaced(panelIndex, paddleIndex)` is called
+after a paddle binds it. PadBag's **Bind to Action Bar** item-menu action uses
+this API, so Y -> Bind -> paddle works there too. PadBag still works without
+ArinController installed.
+
+`ArinControllerAPI.IsBindPending()` is a synchronous gate for other addons that
+listen for the same paddle input (for example an addon's controller shortcut):
+it returns true immediately while a bindable cursor payload or API pending bind
+exists, while paddle suppression is active, and for a short 0.2 s tail after a
+paddle bind is applied. Suppression itself is applied by a per-frame watcher as
+soon as the cursor holds a bindable action or an API pending bind is set, so
+consumers can check `IsBindPending()` in their input handlers and skip
+activating their own shortcut for that press. Crossbar/keyboard shortcuts that
+this addon does not touch should still check their own collision rules.
+
 Paddle actions, native crossbar layout and profiles are saved per character.
 Paddle keys, panel positions and the appearance settings are shared by every
 character on the account.
@@ -240,6 +280,13 @@ character on the account.
   copy/paste window.
 - `/arincontroller test` — for 30 seconds, print the raw controller button
   index of anything you press and what the client maps it to.
+- `/arincontroller bindprobe` — print bind-mode state (cursor payload, pending
+  source, active layer, `GamepadActionBarBindingUtil` members) for
+  troubleshooting paddle bind targets.
+- `/arincontroller bindwatch` — arm a 45-second diagnostic recorder that saves
+  snapshots to `ArinControllerDB.bindWatch` (cursor, layers, panel state,
+  SmartNavigation, `InputBindingManager`, `GamepadActionBarBindingUtil`), then
+  run `/reload` to write them; run the command again to stop early.
 - `/arincontroller learn [force|cancel|clear]` — press P1-P4 in order to map
   them to PADPADDLE1-4 in the client's gamepad config.
 - `/arincontroller glowtest` — toggle the proc glow on every filled slot.

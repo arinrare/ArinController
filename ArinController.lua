@@ -48,6 +48,8 @@ local ApplyPaddleKeys = ns.ApplyPaddleKeys
 local SetPaddleKey = ns.SetPaddleKey
 local StartKeyCapture = ns.StartKeyCapture
 local ToggleGuideFrame = ns.ToggleGuideFrame
+local UpdatePaddleBindMode = ns.UpdatePaddleBindMode
+local PrintBindProbe = ns.PrintBindProbe
 local ApplyAppearance = ns.ApplyAppearance
 local SetUnlocked = ns.SetUnlocked
 local ResetPosition = ns.ResetPosition
@@ -192,6 +194,8 @@ local function PrintHelp()
     Print("/arincontroller assign [1-4] - assign one paddle, or all four in order, by pressing it")
     Print("/arincontroller keys [P1 P2 P3 P4 | reset] - show or set the inputs, e.g. /arincontroller keys F13 F14 F15 F16")
     Print("/arincontroller test - print which raw controller buttons fire when you press the paddles")
+    Print("/arincontroller bindprobe - report bind-mode cursor/API state for troubleshooting paddle bind targets")
+    Print("/arincontroller bindwatch - arm a 45s diagnostic log saved to SavedVariables (run /reload afterwards)")
     Print("/arincontroller glowtest - toggle the proc glow on every filled slot, to check that it draws")
     Print("/arincontroller learn - press P1-P4 in order to map them to PADPADDLE1-4 in the client's gamepad config")
     Print("/arincontroller learn clear - remove the addon's device config again")
@@ -292,6 +296,18 @@ SlashCmdList.ARINCONTROLLER = function(message)
         end
     elseif command == "test" then
         StartRawInputTest()
+    elseif command == "bindprobe" then
+        if PrintBindProbe then
+            PrintBindProbe()
+        end
+    elseif command == "bindwatch" then
+        if ns.IsBindWatchActive and ns.IsBindWatchActive() then
+            if ns.StopBindWatch then
+                ns.StopBindWatch()
+            end
+        elseif ns.StartBindWatch then
+            ns.StartBindWatch()
+        end
     elseif command == "learn" then
         local option = (args[2] or ""):lower()
         if option == "cancel" or option == "stop" then
@@ -582,6 +598,9 @@ addon:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
             RefreshButtons()
             RegisterSecureFrameRefs()
             BindPaddlesToPanel(GetVisualPanelFromGamepadState())
+        end
+        if UpdatePaddleBindMode then
+            UpdatePaddleBindMode()
         end
         if ns.pendingAppearanceRefresh then
             ApplyAppearance()

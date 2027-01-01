@@ -750,32 +750,33 @@ end
 local function PutCursorIntoButton(button)
     if InCombatLockdown() then
         Print("Actions cannot be changed during combat.")
-        return
+        return false
     end
 
     if button.actionSlot then
         local cursorType = GetCursorInfo()
         if not cursorType then
-            return
+            return false
         end
 
         local ok = pcall(C_ActionBar.PutActionInSlot, button.actionSlot)
         if not ok then
             Print("The client rejected that action for native gamepad storage.")
-            return
+            return false
         end
         UpdateButtonVisual(button)
-        return
+        return true
     end
 
     local action = ConvertCursorToFallbackAction()
     if not action then
         Print("That cursor payload is not supported by fallback storage.")
-        return
+        return false
     end
 
     SetFallbackAction(button, action)
     ClearCursor()
+    return true
 end
 
 local function PickupButtonAction(button)
@@ -1016,6 +1017,11 @@ local function CreateActionButton(panelIndex, paddleIndex, panel)
     ApplyArt(visual.highlight, ATLAS.borderHover, GetMedia("SlotHighlight"))
     visual.highlight:Hide()
 
+    visual.bindHighlight = visual:CreateTexture(nil, "OVERLAY", nil, 1)
+    visual.bindHighlight:SetAllPoints()
+    ApplyArt(visual.bindHighlight, ATLAS.borderHover, GetMedia("SlotHighlight"))
+    visual.bindHighlight:Hide()
+
     -- Button prompt shown on the focused bar, like the native ButtonIcon.
     visual.prompt = visual:CreateTexture(nil, "OVERLAY", nil, 2)
     visual.prompt:SetSize(LAYOUT.PROMPT_ICON_SIZE, LAYOUT.PROMPT_ICON_SIZE)
@@ -1044,6 +1050,9 @@ local function CreateActionButton(panelIndex, paddleIndex, panel)
         SetButtonPushed(self, false)
     end)
     button:SetScript("PostClick", function(self, _, down)
+        if ns.HandlePaddleBindPress and ns.HandlePaddleBindPress(self.paddleIndex, down) then
+            return
+        end
         SetButtonPushed(self, down == true)
     end)
     button:SetScript("OnHide", function(self)
@@ -1096,6 +1105,11 @@ end
 ns.UpdateRangeIndicator = UpdateRangeIndicator
 ns.UpdatePromptVisibility = UpdatePromptVisibility
 ns.UpdateButtonVisual = UpdateButtonVisual
+ns.GetFallbackActionDisplay = GetFallbackActionDisplay
+ns.ConvertCursorToFallbackAction = ConvertCursorToFallbackAction
+ns.SetFallbackAction = SetFallbackAction
+ns.PutCursorIntoButton = PutCursorIntoButton
+ns.ConfigureSecureAction = ConfigureSecureAction
 ns.OnSpellAlertEvent = OnSpellAlertEvent
 ns.GetSpellAlertDiagnosticLines = GetSpellAlertDiagnosticLines
 ns.SetSpellAlertTest = SetSpellAlertTest

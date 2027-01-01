@@ -185,6 +185,18 @@ local function GetDiagnosticLines(separator)
             table.concat(rangeText, ", "))
     end
 
+    if ns.GetPaddleBindDiagnostic then
+        lines[#lines + 1] = ns.GetPaddleBindDiagnostic()
+    end
+    if ns.GetPaddleBindProbeLines then
+        local ok, probeLines = pcall(ns.GetPaddleBindProbeLines)
+        if ok and type(probeLines) == "table" then
+            for _, line in ipairs(probeLines) do
+                lines[#lines + 1] = line
+            end
+        end
+    end
+
     for _, line in ipairs(GetSpellAlertDiagnosticLines()) do
         lines[#lines + 1] = line
     end

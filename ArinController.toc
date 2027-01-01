@@ -21,6 +21,7 @@ ActionStorage.lua
 Buttons.lua
 FocusRouting.lua
 Layers.lua
+PaddleBind.lua
 RawInput.lua
 Panels.lua
 PaddleKeys.lua

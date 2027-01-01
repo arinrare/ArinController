@@ -68,6 +68,9 @@ function focusRouting.CreateRouters()
         secureDriver:WrapScript(router, "OnClick", PRECLICK)
         -- Mirror the pressed look onto the panel button that fired.
         router:SetScript("PostClick", function(self, _, down)
+            if ns.HandlePaddleBindPress and ns.HandlePaddleBindPress(self.paddleIndex, down) then
+                return
+            end
             if self.pushedButton then
                 SetButtonPushed(self.pushedButton, false)
                 self.pushedButton = nil
